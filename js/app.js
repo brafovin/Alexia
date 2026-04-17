@@ -38,6 +38,10 @@
   let state = load();
   rollOverDay();
   if (state.unlockedGames.length === 0) state.unlockedGames.push(GAMES[0].id);
+  // Tung Tung games are always free and unlocked from the start.
+  ["evil-tung", "fnatts"].forEach(id => {
+    if (!state.unlockedGames.includes(id)) state.unlockedGames.push(id);
+  });
   save();
 
   function load() {
@@ -287,8 +291,8 @@
       "whack": 24,
       "simon": 30,
       "scramble": 36,
-      "evil-tung": 4,
-      "fnatts": 8
+      "evil-tung": 0,
+      "fnatts": 0
     };
     GAMES.forEach(g => {
       const need = thresholds[g.id] ?? 40;
@@ -309,15 +313,19 @@
     }
   }
 
+  const FREE_GAMES = new Set(["evil-tung", "fnatts"]);
+
   function renderArcade() {
     const wrap = $("#arcade-games");
     wrap.innerHTML = "";
     GAMES.forEach(g => {
       const unlocked = state.unlockedGames.includes(g.id);
+      const isFree = FREE_GAMES.has(g.id);
       const card = document.createElement("div");
-      card.className = "game-card" + (unlocked ? "" : " locked");
+      card.className = "game-card" + (unlocked ? "" : " locked") + (isFree ? " free" : "");
       const plays = state.playedGames[g.id] || 0;
-      card.innerHTML = `<span class="emoji">${g.emoji}</span><div class="name">${g.name}</div><div class="desc">${g.desc}</div><div class="desc">Played ${plays}x</div>`;
+      const freeTag = isFree ? '<span class="free-badge">FREE</span>' : '';
+      card.innerHTML = `${freeTag}<span class="emoji">${g.emoji}</span><div class="name">${g.name}</div><div class="desc">${g.desc}</div><div class="desc">Played ${plays}x</div>`;
       if (unlocked) card.addEventListener("click", () => launchGame(g.id));
       wrap.appendChild(card);
     });
@@ -326,23 +334,26 @@
   function launchGame(id) {
     const g = GAMES.find(x => x.id === id);
     if (!g) return;
-    if (state.tokens <= 0) {
-      showModal("Need a play token", `
-        <p>You have ${state.tokens} tokens. Earn 1 token per 15 minutes of learning, or buy one for 20 coins.</p>
-      `, () => {
-        if (state.coins >= 20) {
-          state.coins -= 20;
-          state.tokens += 1;
-          save();
-          renderStats();
-          launchGame(id);
-        } else {
-          toast("Not enough coins — go learn more!");
-        }
-      }, "Buy (20 \u{1FA99})");
-      return;
+    const isFree = FREE_GAMES.has(g.id);
+    if (!isFree) {
+      if (state.tokens <= 0) {
+        showModal("Need a play token", `
+          <p>You have ${state.tokens} tokens. Earn 1 token per 15 minutes of learning, or buy one for 20 coins.</p>
+        `, () => {
+          if (state.coins >= 20) {
+            state.coins -= 20;
+            state.tokens += 1;
+            save();
+            renderStats();
+            launchGame(id);
+          } else {
+            toast("Not enough coins — go learn more!");
+          }
+        }, "Buy (20 \u{1FA99})");
+        return;
+      }
+      state.tokens -= 1;
     }
-    state.tokens -= 1;
     save();
     renderStats();
 
