@@ -547,5 +547,331 @@ window.GAMES = [
       next();
       info.textContent = `Time: 45s  Solved: 0`;
     }
+  },
+  {
+    id: "evil-tung",
+    name: "Evil Tung Tung Sahur",
+    emoji: "\u{1FAB5}",
+    desc: "Flee the wooden menace. Grab coins to survive.",
+    start(stage, onEnd) {
+      stage.innerHTML = '<h3>Evil Tung Tung Sahur</h3><p class="sub">Arrows/WASD or dpad. Survive 45 seconds. Collect coins.</p>';
+
+      const arena = document.createElement("div");
+      arena.className = "tung-arena";
+      stage.appendChild(arena);
+
+      const chant = document.createElement("div");
+      chant.className = "tung-chant";
+      chant.textContent = "TUNG TUNG TUNG SAHUR!";
+      arena.appendChild(chant);
+
+      const player = document.createElement("div");
+      player.className = "tung-entity tung-player";
+      player.textContent = "\u{1F3C3}";
+      arena.appendChild(player);
+
+      const enemy = document.createElement("div");
+      enemy.className = "tung-entity tung-enemy";
+      enemy.textContent = "\u{1FAB5}";
+      arena.appendChild(enemy);
+
+      const info = document.createElement("div");
+      info.className = "score-line";
+      stage.appendChild(info);
+
+      const pad = document.createElement("div");
+      pad.className = "dpad";
+      pad.innerHTML = `
+        <button data-dir="up">\u2B06\u{FE0F}</button>
+        <div class="dpad-row">
+          <button data-dir="left">\u2B05\u{FE0F}</button>
+          <button data-dir="down">\u2B07\u{FE0F}</button>
+          <button data-dir="right">\u27A1\u{FE0F}</button>
+        </div>`;
+      stage.appendChild(pad);
+
+      const W = 360, H = 360, S = 36;
+      let px = 40, py = 160;
+      let ex = W - S - 20, ey = H - S - 20;
+      const keys = { up:false, down:false, left:false, right:false };
+      const coins = [];
+      let score = 0, time = 45, done = false, speedMult = 1;
+
+      const keyDown = (e) => {
+        const k = e.key.toLowerCase();
+        if (k === "arrowup" || k === "w") { keys.up = true; e.preventDefault(); }
+        else if (k === "arrowdown" || k === "s") { keys.down = true; e.preventDefault(); }
+        else if (k === "arrowleft" || k === "a") { keys.left = true; e.preventDefault(); }
+        else if (k === "arrowright" || k === "d") { keys.right = true; e.preventDefault(); }
+      };
+      const keyUp = (e) => {
+        const k = e.key.toLowerCase();
+        if (k === "arrowup" || k === "w") keys.up = false;
+        else if (k === "arrowdown" || k === "s") keys.down = false;
+        else if (k === "arrowleft" || k === "a") keys.left = false;
+        else if (k === "arrowright" || k === "d") keys.right = false;
+      };
+      window.addEventListener("keydown", keyDown);
+      window.addEventListener("keyup", keyUp);
+      pad.querySelectorAll("button").forEach(btn => {
+        const dir = btn.dataset.dir;
+        const set = v => () => { keys[dir] = v; };
+        btn.addEventListener("mousedown", set(true));
+        btn.addEventListener("mouseup", set(false));
+        btn.addEventListener("mouseleave", set(false));
+        btn.addEventListener("touchstart", e => { e.preventDefault(); keys[dir] = true; });
+        btn.addEventListener("touchend",   e => { e.preventDefault(); keys[dir] = false; });
+      });
+
+      const spawnCoin = () => {
+        const c = document.createElement("div");
+        c.className = "tung-entity tung-coin";
+        c.textContent = "\u{1FA99}";
+        c.x = 20 + Math.random() * (W - S - 40);
+        c.y = 20 + Math.random() * (H - S - 40);
+        c.style.left = c.x + "px";
+        c.style.top = c.y + "px";
+        arena.appendChild(c);
+        coins.push(c);
+      };
+      for (let i = 0; i < 3; i++) spawnCoin();
+      const coinSpawn = setInterval(() => { if (!done && coins.length < 5) spawnCoin(); }, 1800);
+
+      const tick = setInterval(() => {
+        if (done) return;
+        let dx = 0, dy = 0;
+        if (keys.up) dy -= 1;
+        if (keys.down) dy += 1;
+        if (keys.left) dx -= 1;
+        if (keys.right) dx += 1;
+        if (dx && dy) { dx *= 0.7071; dy *= 0.7071; }
+        px = Math.max(0, Math.min(W - S, px + dx * 3.5));
+        py = Math.max(0, Math.min(H - S, py + dy * 3.5));
+        player.style.left = px + "px";
+        player.style.top = py + "px";
+
+        const rdx = px - ex, rdy = py - ey;
+        const dist = Math.hypot(rdx, rdy) || 1;
+        const esp = 1.4 * speedMult;
+        ex += (rdx / dist) * esp;
+        ey += (rdy / dist) * esp;
+        enemy.style.left = ex + "px";
+        enemy.style.top = ey + "px";
+
+        if (Math.hypot(px - ex, py - ey) < S * 0.7) {
+          done = true;
+          cleanup();
+          arena.classList.add("caught");
+          const gems = Math.min(25, score + Math.floor((45 - time) / 3));
+          setTimeout(() => onEnd({ score, gems, coins: score * 3, msg: `Caught! Score: ${score}` }), 700);
+          return;
+        }
+        for (let i = coins.length - 1; i >= 0; i--) {
+          const c = coins[i];
+          if (Math.hypot(px + S/2 - (c.x + S/2), py + S/2 - (c.y + S/2)) < S * 0.8) {
+            c.remove();
+            coins.splice(i, 1);
+            score++;
+          }
+        }
+        info.textContent = `Time: ${time}s  Coins: ${score}  Speed: x${speedMult.toFixed(1)}`;
+      }, 30);
+
+      const timer = setInterval(() => {
+        time--;
+        speedMult = Math.min(2.6, speedMult + 0.07);
+        if (time <= 0 && !done) {
+          done = true;
+          cleanup();
+          const gems = 25 + Math.min(25, score);
+          setTimeout(() => onEnd({ score, gems, coins: 40 + score * 3, msg: `Escaped! Coins: ${score}` }), 300);
+        }
+      }, 1000);
+
+      function cleanup() {
+        clearInterval(tick); clearInterval(timer); clearInterval(coinSpawn);
+        window.removeEventListener("keydown", keyDown);
+        window.removeEventListener("keyup", keyUp);
+      }
+
+      info.textContent = `Time: 45s  Coins: 0  Speed: x1.0`;
+    }
+  },
+  {
+    id: "fnatts",
+    name: "Five Nights at Tung Tung Sahur",
+    emoji: "\u{1F319}",
+    desc: "Survive till 6 AM. Doors, cameras, power.",
+    start(stage, onEnd) {
+      stage.innerHTML = '<h3>Five Nights at Tung Tung Sahur</h3><p class="sub">Close doors when they\'re at your office. Check cameras. Save power. Last \u00E9til 6 AM.</p>';
+
+      const office = document.createElement("div");
+      office.className = "fnatts-office";
+      office.innerHTML = `
+        <div class="fnatts-door left" id="door-left"><div class="door-panel">\u{1F6AA}</div><div class="enemy-at-door">\u{1FAB5}</div></div>
+        <div class="fnatts-desk">\u{1F5A5}\u{FE0F}</div>
+        <div class="fnatts-chair">\u{1F9D1}</div>
+        <div class="fnatts-door right" id="door-right"><div class="door-panel">\u{1F6AA}</div><div class="enemy-at-door">\u{1FAB5}</div></div>
+        <div class="fnatts-clock" id="fn-clock">12:00 AM</div>
+        <div class="fnatts-power" id="fn-power">Power 100%</div>
+      `;
+      stage.appendChild(office);
+
+      const cams = document.createElement("div");
+      cams.className = "fnatts-cams hidden";
+      cams.innerHTML = `
+        <h4>CAMERA FEED</h4>
+        <div class="cam-grid">
+          <div class="cam" data-zone="farL">Hallway L &mdash; far</div>
+          <div class="cam" data-zone="midL">Hallway L &mdash; mid</div>
+          <div class="cam" data-zone="farR">Hallway R &mdash; far</div>
+          <div class="cam" data-zone="midR">Hallway R &mdash; mid</div>
+        </div>
+        <p class="sub">Red glow = Tung Tung is there.</p>
+      `;
+      stage.appendChild(cams);
+
+      const controls = document.createElement("div");
+      controls.className = "fnatts-controls";
+      controls.innerHTML = `
+        <button class="btn btn-ghost" id="toggle-left">\u{1F6AA} Left door</button>
+        <button class="btn btn-ghost" id="toggle-right">Right door \u{1F6AA}</button>
+        <button class="btn btn-primary" id="toggle-cam">\u{1F4F9} Cameras</button>
+      `;
+      stage.appendChild(controls);
+
+      const info = document.createElement("div");
+      info.className = "score-line";
+      stage.appendChild(info);
+
+      // Game state
+      // Each enemy: { lane: "L"|"R", pos: 3 (far), 2, 1 (at door), 0 (in office) }
+      const enemies = [
+        { id: 1, lane: "L", pos: 3, nextAt: 4000 },
+        { id: 2, lane: "R", pos: 3, nextAt: 5200 }
+      ];
+      let doorLeft = false, doorRight = false;
+      let camOpen = false;
+      let power = 100;
+      let time = 0; // seconds of night, 0..60 = 6 hours
+      let done = false;
+      const NIGHT_LEN = 60;
+
+      const renderOffice = () => {
+        office.querySelector("#door-left").classList.toggle("closed", doorLeft);
+        office.querySelector("#door-right").classList.toggle("closed", doorRight);
+        // show enemy at door if pos === 1
+        const leftAtDoor = enemies.some(e => e.lane === "L" && e.pos === 1);
+        const rightAtDoor = enemies.some(e => e.lane === "R" && e.pos === 1);
+        office.querySelector("#door-left").classList.toggle("threat", leftAtDoor && !doorLeft);
+        office.querySelector("#door-right").classList.toggle("threat", rightAtDoor && !doorRight);
+
+        const hours = Math.floor(time / 10);
+        const hh = hours === 0 ? 12 : hours;
+        office.querySelector("#fn-clock").textContent = `${hh}:00 AM`;
+        office.querySelector("#fn-power").textContent = `Power ${Math.max(0, Math.floor(power))}%`;
+      };
+
+      const renderCams = () => {
+        cams.querySelectorAll(".cam").forEach(c => {
+          const zone = c.dataset.zone;
+          const lane = zone.endsWith("L") ? "L" : "R";
+          const posNeeded = zone.startsWith("far") ? 3 : 2;
+          const present = enemies.some(e => e.lane === lane && e.pos === posNeeded);
+          c.classList.toggle("present", present);
+          c.innerHTML = `${c.dataset.zone.startsWith("far") ? "Hallway" : "Hallway"} ${lane} &mdash; ${posNeeded === 3 ? "far" : "mid"} ${present ? "\u{1FAB5}" : ""}`;
+        });
+      };
+
+      const setCam = (open) => {
+        camOpen = open;
+        cams.classList.toggle("hidden", !open);
+        office.classList.toggle("hidden", open);
+        controls.querySelector("#toggle-cam").textContent = open ? "\u{1F441}\u{FE0F} Close cam" : "\u{1F4F9} Cameras";
+      };
+
+      controls.querySelector("#toggle-left").addEventListener("click", () => {
+        if (done || power <= 0) return;
+        doorLeft = !doorLeft;
+        renderOffice();
+      });
+      controls.querySelector("#toggle-right").addEventListener("click", () => {
+        if (done || power <= 0) return;
+        doorRight = !doorRight;
+        renderOffice();
+      });
+      controls.querySelector("#toggle-cam").addEventListener("click", () => {
+        if (done) return;
+        setCam(!camOpen);
+      });
+
+      renderOffice();
+
+      const step = setInterval(() => {
+        if (done) return;
+        time += 0.25;
+        // Power drain
+        let drain = 0.08;
+        if (doorLeft) drain += 0.35;
+        if (doorRight) drain += 0.35;
+        if (camOpen) drain += 0.20;
+        power -= drain;
+        if (power <= 0) {
+          power = 0;
+          doorLeft = false; doorRight = false;
+          controls.querySelector("#toggle-left").disabled = true;
+          controls.querySelector("#toggle-right").disabled = true;
+        }
+
+        // Enemy AI
+        enemies.forEach(en => {
+          en.nextAt -= 250;
+          if (en.nextAt <= 0) {
+            en.nextAt = 2600 + Math.random() * 2800 - time * 15;
+            if (en.nextAt < 1200) en.nextAt = 1200;
+            // Decide: advance or retreat. At pos 1 and door closed: retreat to 2.
+            if (en.pos === 1) {
+              const doorClosed = en.lane === "L" ? doorLeft : doorRight;
+              if (doorClosed) en.pos = 2;
+              else en.pos = 0;
+            } else if (en.pos > 0) {
+              if (Math.random() < 0.7) en.pos = Math.max(1, en.pos - 1);
+              else en.pos = Math.min(3, en.pos + 1);
+            }
+          }
+          if (en.pos === 0) {
+            // Jumpscare!
+            done = true;
+            jumpscare(en.lane);
+          }
+        });
+
+        if (camOpen) renderCams();
+        renderOffice();
+
+        if (time >= NIGHT_LEN && !done) {
+          done = true;
+          clearInterval(step);
+          const gems = 35;
+          setTimeout(() => onEnd({ score: Math.floor(power), gems, coins: 60, msg: `6 AM! You survived the night.` }), 300);
+        }
+        info.textContent = `Power ${Math.max(0, Math.floor(power))}%  Night ${Math.floor(time/NIGHT_LEN*100)}%`;
+      }, 250);
+
+      function jumpscare(lane) {
+        clearInterval(step);
+        const js = document.createElement("div");
+        js.className = "fnatts-jumpscare";
+        js.innerHTML = `<div class="js-face">\u{1FAB5}</div><div class="js-text">TUNG TUNG TUNG SAHUR!</div>`;
+        stage.appendChild(js);
+        setTimeout(() => {
+          const hoursSurvived = Math.floor(time / 10);
+          const gems = Math.max(2, hoursSurvived * 3);
+          onEnd({ score: hoursSurvived, gems, coins: hoursSurvived * 5, msg: `Got you at ${hoursSurvived}:00 AM (${lane} door)` });
+        }, 1200);
+      }
+
+      info.textContent = `Power 100%  Night 0%`;
+    }
   }
 ];

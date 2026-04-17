@@ -759,3 +759,237 @@ main {
   25% { transform: translateX(-6px); }
   75% { transform: translateX(6px); }
 }
+
+/* Evil Tung Tung arena */
+.tung-arena {
+  position: relative;
+  width: 360px;
+  height: 360px;
+  max-width: 100%;
+  margin: 0 auto;
+  background:
+    radial-gradient(circle at 30% 30%, rgba(239,68,68,0.18), transparent 55%),
+    radial-gradient(circle at 70% 70%, rgba(124,92,255,0.18), transparent 55%),
+    #0a0c1a;
+  border: 2px solid #ef4444;
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 0 30px rgba(239,68,68,0.25) inset;
+}
+.tung-arena.caught {
+  animation: arena-flash 0.2s 3 alternate;
+}
+@keyframes arena-flash {
+  from { background-color: #0a0c1a; }
+  to   { background-color: #7f1d1d; }
+}
+.tung-entity {
+  position: absolute;
+  width: 36px; height: 36px;
+  font-size: 1.8rem;
+  line-height: 36px;
+  text-align: center;
+  user-select: none;
+  pointer-events: none;
+  left: 0; top: 0;
+}
+.tung-player { color: #22d3ee; filter: drop-shadow(0 0 4px #22d3ee); }
+.tung-enemy {
+  filter: drop-shadow(0 0 10px #ef4444);
+  animation: tung-shake 0.25s infinite;
+}
+@keyframes tung-shake {
+  0%,100% { transform: rotate(-8deg); }
+  50% { transform: rotate(8deg); }
+}
+.tung-coin { animation: coin-spin 1s linear infinite; }
+@keyframes coin-spin {
+  0% { transform: scaleX(1); }
+  50% { transform: scaleX(0.25); }
+  100% { transform: scaleX(1); }
+}
+.tung-chant {
+  position: absolute;
+  top: 8px; left: 50%;
+  transform: translateX(-50%);
+  color: #ef4444;
+  font-weight: 900;
+  font-size: 0.8rem;
+  letter-spacing: 2px;
+  text-shadow: 0 0 6px rgba(239,68,68,0.7);
+  animation: chant-pulse 0.45s infinite alternate;
+  pointer-events: none;
+  z-index: 2;
+}
+@keyframes chant-pulse {
+  from { opacity: 0.65; }
+  to   { opacity: 1; transform: translateX(-50%) scale(1.08); }
+}
+
+/* Five Nights at Tung Tung Sahur */
+.fnatts-office {
+  position: relative;
+  width: 100%;
+  max-width: 560px;
+  height: 280px;
+  margin: 0 auto 0.75rem;
+  border-radius: 14px;
+  border: 2px solid #3b0764;
+  background:
+    linear-gradient(180deg, #1f1040 0%, #0a0a1f 100%);
+  overflow: hidden;
+  box-shadow: inset 0 0 40px rgba(0,0,0,0.7);
+}
+.fnatts-office.hidden { display: none; }
+.fnatts-door {
+  position: absolute;
+  top: 0;
+  width: 80px;
+  height: 100%;
+  background: linear-gradient(180deg, #271146, #120624);
+  border: 1px solid #3b0764;
+  display: grid;
+  place-items: center;
+  font-size: 2.5rem;
+  transition: background 0.3s, box-shadow 0.2s;
+}
+.fnatts-door.left { left: 0; border-right: 2px solid #3b0764; }
+.fnatts-door.right { right: 0; border-left: 2px solid #3b0764; }
+.fnatts-door .door-panel { opacity: 0.5; }
+.fnatts-door.closed {
+  background: linear-gradient(180deg, #3b0a2a, #1a0614);
+  box-shadow: inset 0 0 20px rgba(239,68,68,0.4);
+}
+.fnatts-door.closed .door-panel { opacity: 1; }
+.fnatts-door .enemy-at-door {
+  position: absolute;
+  font-size: 2rem;
+  bottom: 10px;
+  opacity: 0;
+  transition: opacity 0.3s;
+  filter: drop-shadow(0 0 8px #ef4444);
+  animation: tung-shake 0.3s infinite;
+}
+.fnatts-door.threat .enemy-at-door { opacity: 1; }
+.fnatts-door.threat:not(.closed) {
+  animation: door-warn 0.4s infinite alternate;
+}
+@keyframes door-warn {
+  from { box-shadow: inset 0 0 20px rgba(239,68,68,0.2); }
+  to   { box-shadow: inset 0 0 40px rgba(239,68,68,0.8); }
+}
+.fnatts-desk, .fnatts-chair {
+  position: absolute;
+  bottom: 20px;
+  font-size: 3rem;
+  filter: drop-shadow(0 4px 6px rgba(0,0,0,0.5));
+}
+.fnatts-desk { left: 38%; bottom: 10px; font-size: 3.5rem; }
+.fnatts-chair { left: 45%; bottom: 55px; font-size: 2.4rem; }
+.fnatts-clock {
+  position: absolute;
+  top: 10px; right: 14px;
+  color: #fbbf24;
+  font-family: ui-monospace, monospace;
+  font-weight: 800;
+  letter-spacing: 1px;
+  background: rgba(0,0,0,0.4);
+  padding: 0.2rem 0.5rem;
+  border-radius: 6px;
+  border: 1px solid #3b0764;
+}
+.fnatts-power {
+  position: absolute;
+  top: 10px; left: 14px;
+  color: #22d3ee;
+  font-family: ui-monospace, monospace;
+  font-weight: 700;
+  background: rgba(0,0,0,0.4);
+  padding: 0.2rem 0.5rem;
+  border-radius: 6px;
+  border: 1px solid #164e63;
+}
+
+.fnatts-cams {
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto 0.75rem;
+  padding: 1rem;
+  border-radius: 14px;
+  border: 2px solid #064e3b;
+  background: linear-gradient(180deg, #052e24 0%, #010f0c 100%);
+  color: #86efac;
+  font-family: ui-monospace, monospace;
+  position: relative;
+  overflow: hidden;
+}
+.fnatts-cams.hidden { display: none; }
+.fnatts-cams::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(0deg, rgba(255,255,255,0.03) 0 2px, transparent 2px 4px);
+  pointer-events: none;
+}
+.fnatts-cams h4 { margin: 0 0 0.5rem; letter-spacing: 2px; color: #10b981; }
+.cam-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+.cam {
+  padding: 0.75rem;
+  background: rgba(0,0,0,0.5);
+  border: 1px solid #064e3b;
+  border-radius: 8px;
+  min-height: 60px;
+  font-size: 0.9rem;
+}
+.cam.present {
+  background: rgba(239,68,68,0.15);
+  border-color: #ef4444;
+  color: #fca5a5;
+  animation: cam-static 0.3s infinite alternate;
+}
+@keyframes cam-static {
+  from { opacity: 0.85; }
+  to   { opacity: 1; }
+}
+
+.fnatts-controls {
+  display: flex;
+  gap: 0.5rem;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-bottom: 0.5rem;
+}
+.fnatts-controls .btn:disabled { opacity: 0.4; }
+
+.fnatts-jumpscare {
+  position: fixed;
+  inset: 0;
+  background: #000;
+  display: grid;
+  place-items: center;
+  z-index: 200;
+  animation: js-flash 0.1s 5 alternate;
+}
+.js-face {
+  font-size: 14rem;
+  filter: drop-shadow(0 0 30px #ef4444);
+  animation: js-grow 0.6s ease-out;
+}
+.js-text {
+  position: absolute;
+  bottom: 15%;
+  color: #ef4444;
+  font-weight: 900;
+  font-size: 2rem;
+  letter-spacing: 4px;
+  text-shadow: 0 0 20px #ef4444;
+  animation: chant-pulse 0.15s infinite alternate;
+}
+@keyframes js-flash {
+  from { background: #000; }
+  to   { background: #450a0a; }
+}
+@keyframes js-grow {
+  from { transform: scale(0.1) rotate(-20deg); }
+  to   { transform: scale(1) rotate(0); }
+}

@@ -277,9 +277,21 @@
 
   function maybeUnlockGames() {
     const totalLessons = Object.values(state.trackProgress).reduce((a,p)=>a+p.completed,0);
-    const thresholds = [0, 3, 7, 12, 18, 24, 30, 36];
-    GAMES.forEach((g, i) => {
-      const need = thresholds[i] ?? (36 + (i - 7) * 6);
+    // Per-game-id unlock thresholds so ordering in GAMES can change freely.
+    const thresholds = {
+      "memory-match": 0,
+      "reaction": 3,
+      "math-sprint": 7,
+      "typer": 12,
+      "snake": 18,
+      "whack": 24,
+      "simon": 30,
+      "scramble": 36,
+      "evil-tung": 4,
+      "fnatts": 8
+    };
+    GAMES.forEach(g => {
+      const need = thresholds[g.id] ?? 40;
       if (totalLessons >= need && !state.unlockedGames.includes(g.id)) {
         state.unlockedGames.push(g.id);
         toast(`New game unlocked: ${g.name} ${g.emoji}`);
