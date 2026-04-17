@@ -26,7 +26,7 @@
     trackProgress: {},
     unlockedGames: [],
     playedGames: {},
-    character: { body: "peach", hat: "none", pet: "none", accessory: "none" },
+    character: { body: "peach", hat: "none", pet: "none", accessory: "none", outfit: "casual" },
     room: { owned: [], placed: [] }
   });
 
@@ -277,9 +277,10 @@
 
   function maybeUnlockGames() {
     const totalLessons = Object.values(state.trackProgress).reduce((a,p)=>a+p.completed,0);
-    const thresholds = [0, 3, 7, 12]; // unlock game[0..3]
+    const thresholds = [0, 3, 7, 12, 18, 24, 30, 36];
     GAMES.forEach((g, i) => {
-      if (totalLessons >= thresholds[i] && !state.unlockedGames.includes(g.id)) {
+      const need = thresholds[i] ?? (36 + (i - 7) * 6);
+      if (totalLessons >= need && !state.unlockedGames.includes(g.id)) {
         state.unlockedGames.push(g.id);
         toast(`New game unlocked: ${g.name} ${g.emoji}`);
       }
@@ -409,6 +410,11 @@
   function renderCharacter() {
     const preview = $("#character-preview");
     preview.innerHTML = "";
+    const outfit = CHARACTER_OPTIONS.outfit.find(o => o.id === state.character.outfit);
+    if (outfit) {
+      preview.style.background = `linear-gradient(180deg, ${outfit.color}22, ${outfit.color}55)`;
+      preview.style.borderColor = outfit.color;
+    }
     const build = (key, offsetY, size) => {
       const cfg = CHARACTER_OPTIONS[key].find(o => o.id === state.character[key]);
       if (!cfg || !cfg.emoji) return;
@@ -426,6 +432,28 @@
 
     const controls = $("#character-controls");
     controls.innerHTML = "";
+
+    // Preset archetypes row
+    const presetWrap = document.createElement("div");
+    presetWrap.className = "char-row preset-row";
+    presetWrap.innerHTML = `<div class="label">Preset</div>`;
+    CHARACTER_PRESETS.forEach(p => {
+      const chip = document.createElement("div");
+      const isActive = Object.keys(p.config).every(k => state.character[k] === p.config[k]);
+      chip.className = "chip preset-chip" + (isActive ? " active" : "");
+      chip.innerHTML = `<span class="preset-emoji">${p.emoji}</span><span class="preset-name">${p.name}</span>`;
+      chip.title = p.name;
+      chip.addEventListener("click", () => {
+        state.character = { ...state.character, ...p.config };
+        save();
+        renderCharacter();
+        renderAvatar();
+        toast(`Applied ${p.name}`);
+      });
+      presetWrap.appendChild(chip);
+    });
+    controls.appendChild(presetWrap);
+
     Object.entries(CHARACTER_OPTIONS).forEach(([key, opts]) => {
       const row = document.createElement("div");
       row.className = "char-row";
@@ -433,8 +461,12 @@
       opts.forEach(o => {
         const chip = document.createElement("div");
         chip.className = "chip" + (state.character[key] === o.id ? " active" : "");
-        chip.textContent = o.emoji || "\u2205";
-        chip.title = o.id;
+        if (key === "outfit") {
+          chip.innerHTML = `<span class="swatch" style="background:${o.color}"></span><span class="swatch-name">${o.name}</span>`;
+        } else {
+          chip.textContent = o.emoji || "\u2205";
+        }
+        chip.title = o.name || o.id;
         chip.addEventListener("click", () => {
           state.character[key] = o.id;
           save();

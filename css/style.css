@@ -648,3 +648,114 @@ main {
   border: 1px solid var(--border);
   font-size: 0.85rem;
 }
+
+/* Preset character picker */
+.preset-row { align-items: flex-start; }
+.preset-chip {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0.5rem 0.7rem;
+  min-width: 86px;
+}
+.preset-emoji { font-size: 1.6rem; line-height: 1; }
+.preset-name { font-size: 0.72rem; color: var(--muted); font-weight: 600; }
+.preset-chip.active .preset-name { color: var(--text); }
+
+.swatch {
+  display: inline-block;
+  width: 18px; height: 18px;
+  border-radius: 50%;
+  border: 2px solid rgba(255,255,255,0.2);
+  vertical-align: middle;
+  margin-right: 0.35rem;
+}
+.swatch-name { font-size: 0.8rem; }
+
+/* Snake */
+.snake-wrap { display: grid; place-items: center; }
+.snake-canvas {
+  background: #10142a;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  image-rendering: pixelated;
+  max-width: 100%;
+}
+.dpad {
+  display: grid;
+  justify-items: center;
+  gap: 0.3rem;
+  margin-top: 0.6rem;
+}
+.dpad button {
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 0.5rem 0.8rem;
+  border-radius: 8px;
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+.dpad-row { display: flex; gap: 0.3rem; }
+
+/* Whack-a-mole */
+.whack-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.6rem;
+  max-width: 360px;
+  margin: 0 auto;
+}
+.whack-hole {
+  aspect-ratio: 1;
+  background: linear-gradient(180deg, #252b52, #15183a);
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  position: relative;
+}
+.whack-item {
+  width: 78%;
+  height: 78%;
+  border-radius: 50%;
+  border: none;
+  font-size: 2rem;
+  cursor: pointer;
+  background: linear-gradient(180deg, #a78bfa, #7c3aed);
+  color: #fff;
+  animation: pop 0.18s ease-out;
+}
+.whack-item.bomb { background: linear-gradient(180deg, #f87171, #b91c1c); }
+@keyframes pop { from { transform: scale(0.5); } to { transform: scale(1); } }
+
+/* Simon */
+.simon-board {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+  gap: 0.6rem;
+  width: 320px;
+  height: 320px;
+  margin: 0 auto;
+}
+.simon-pad {
+  border-radius: 14px;
+  border: 2px solid var(--border);
+  cursor: pointer;
+  transition: filter 0.1s, transform 0.05s;
+}
+.simon-pad.lit { filter: brightness(1.6); transform: scale(0.98); }
+.simon-red    { background: #ef4444; }
+.simon-green  { background: #10b981; }
+.simon-blue   { background: #3b82f6; }
+.simon-yellow { background: #eab308; }
+
+/* Scramble shake */
+.math-input input.shake { animation: shake 0.25s; }
+@keyframes shake {
+  0%,100% { transform: translateX(0); }
+  25% { transform: translateX(-6px); }
+  75% { transform: translateX(6px); }
+}

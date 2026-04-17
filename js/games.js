@@ -240,5 +240,312 @@ window.GAMES = [
       });
       info.textContent = "Start typing to begin...";
     }
+  },
+  {
+    id: "snake",
+    name: "Snake",
+    emoji: "\u{1F40D}",
+    desc: "Eat apples. Don't bite yourself.",
+    start(stage, onEnd) {
+      stage.innerHTML = '<h3>Snake</h3><p class="sub">Arrow keys or WASD. Tap buttons on mobile.</p>';
+      const wrap = document.createElement("div");
+      wrap.className = "snake-wrap";
+      const canvas = document.createElement("canvas");
+      canvas.width = 320; canvas.height = 320;
+      canvas.className = "snake-canvas";
+      wrap.appendChild(canvas);
+      stage.appendChild(wrap);
+      const info = document.createElement("div");
+      info.className = "score-line";
+      stage.appendChild(info);
+
+      const pad = document.createElement("div");
+      pad.className = "dpad";
+      pad.innerHTML = `
+        <button data-dir="up">\u2B06\u{FE0F}</button>
+        <div class="dpad-row">
+          <button data-dir="left">\u2B05\u{FE0F}</button>
+          <button data-dir="down">\u2B07\u{FE0F}</button>
+          <button data-dir="right">\u27A1\u{FE0F}</button>
+        </div>`;
+      stage.appendChild(pad);
+
+      const ctx = canvas.getContext("2d");
+      const N = 16, cell = canvas.width / N;
+      let snake = [{x:8,y:8},{x:7,y:8},{x:6,y:8}];
+      let dir = {x:1,y:0}, nextDir = dir;
+      let apple = spawn();
+      let score = 0, alive = true;
+
+      function spawn() {
+        while (true) {
+          const p = { x: Math.floor(Math.random()*N), y: Math.floor(Math.random()*N) };
+          if (!snake.some(s => s.x===p.x && s.y===p.y)) return p;
+        }
+      }
+
+      function setDir(d) {
+        const map = { up:{x:0,y:-1}, down:{x:0,y:1}, left:{x:-1,y:0}, right:{x:1,y:0} };
+        const n = map[d]; if (!n) return;
+        if (n.x === -dir.x && n.y === -dir.y) return;
+        nextDir = n;
+      }
+
+      const onKey = (e) => {
+        const k = e.key;
+        if (k === "ArrowUp" || k === "w") setDir("up");
+        else if (k === "ArrowDown" || k === "s") setDir("down");
+        else if (k === "ArrowLeft" || k === "a") setDir("left");
+        else if (k === "ArrowRight" || k === "d") setDir("right");
+      };
+      window.addEventListener("keydown", onKey);
+      pad.addEventListener("click", (e) => {
+        const t = e.target.closest("button"); if (t) setDir(t.dataset.dir);
+      });
+
+      const draw = () => {
+        ctx.fillStyle = "#10142a";
+        ctx.fillRect(0,0,canvas.width,canvas.height);
+        ctx.fillStyle = "#f87171";
+        ctx.fillRect(apple.x*cell+2, apple.y*cell+2, cell-4, cell-4);
+        snake.forEach((s, i) => {
+          ctx.fillStyle = i === 0 ? "#22d3ee" : "#7c5cff";
+          ctx.fillRect(s.x*cell+1, s.y*cell+1, cell-2, cell-2);
+        });
+      };
+
+      const tick = setInterval(() => {
+        if (!alive) return;
+        dir = nextDir;
+        const head = { x: snake[0].x + dir.x, y: snake[0].y + dir.y };
+        if (head.x<0||head.y<0||head.x>=N||head.y>=N || snake.some(s => s.x===head.x && s.y===head.y)) {
+          alive = false;
+          clearInterval(tick);
+          window.removeEventListener("keydown", onKey);
+          const gems = Math.min(25, Math.floor(score/2));
+          const coins = score * 2;
+          setTimeout(() => onEnd({ score, gems, coins, msg: `Length ${snake.length}, score ${score}` }), 400);
+          return;
+        }
+        snake.unshift(head);
+        if (head.x === apple.x && head.y === apple.y) {
+          score += 5;
+          apple = spawn();
+        } else {
+          snake.pop();
+        }
+        info.textContent = `Score: ${score}  Length: ${snake.length}`;
+        draw();
+      }, 120);
+
+      info.textContent = "Score: 0  Length: 3";
+      draw();
+    }
+  },
+  {
+    id: "whack",
+    name: "Whack-a-Mole",
+    emoji: "\u{1F42D}",
+    desc: "Tap moles, dodge bombs. 20 seconds.",
+    start(stage, onEnd) {
+      stage.innerHTML = '<h3>Whack-a-Mole</h3><p class="sub">Tap moles (+1), avoid bombs (-2).</p>';
+      const board = document.createElement("div");
+      board.className = "whack-grid";
+      for (let i = 0; i < 9; i++) {
+        const hole = document.createElement("div");
+        hole.className = "whack-hole";
+        board.appendChild(hole);
+      }
+      stage.appendChild(board);
+      const info = document.createElement("div");
+      info.className = "score-line";
+      stage.appendChild(info);
+
+      let score = 0, time = 20, done = false;
+      const holes = [...board.children];
+
+      const showOne = () => {
+        if (done) return;
+        const idx = Math.floor(Math.random() * holes.length);
+        const hole = holes[idx];
+        if (hole.firstChild) return;
+        const isBomb = Math.random() < 0.2;
+        const el = document.createElement("button");
+        el.className = "whack-item" + (isBomb ? " bomb" : "");
+        el.textContent = isBomb ? "\u{1F4A3}" : "\u{1F42D}";
+        el.addEventListener("click", () => {
+          if (done) return;
+          if (isBomb) score -= 2;
+          else score += 1;
+          el.remove();
+          info.textContent = `Score: ${score}  Time: ${time}s`;
+        });
+        hole.appendChild(el);
+        setTimeout(() => { if (el.parentElement) el.remove(); }, 850);
+      };
+
+      const spawner = setInterval(showOne, 420);
+      const timer = setInterval(() => {
+        time--;
+        info.textContent = `Score: ${score}  Time: ${time}s`;
+        if (time <= 0) {
+          done = true;
+          clearInterval(spawner); clearInterval(timer);
+          holes.forEach(h => h.innerHTML = "");
+          const gems = Math.max(0, Math.min(20, Math.floor(score / 2)));
+          const coins = Math.max(0, score * 2);
+          setTimeout(() => onEnd({ score, gems, coins, msg: `Whacked ${score}` }), 200);
+        }
+      }, 1000);
+
+      info.textContent = `Score: 0  Time: ${time}s`;
+    }
+  },
+  {
+    id: "simon",
+    name: "Simon Says",
+    emoji: "\u{1F3B9}",
+    desc: "Repeat the color pattern.",
+    start(stage, onEnd) {
+      stage.innerHTML = '<h3>Simon Says</h3><p class="sub">Watch, then repeat.</p>';
+      const board = document.createElement("div");
+      board.className = "simon-board";
+      const colors = ["red","green","blue","yellow"];
+      colors.forEach(c => {
+        const b = document.createElement("button");
+        b.className = `simon-pad simon-${c}`;
+        b.dataset.color = c;
+        board.appendChild(b);
+      });
+      stage.appendChild(board);
+      const info = document.createElement("div");
+      info.className = "score-line";
+      stage.appendChild(info);
+
+      let seq = [], pos = 0, accepting = false, round = 0, done = false;
+
+      const flash = (color) => new Promise(resolve => {
+        const pad = board.querySelector(`[data-color="${color}"]`);
+        pad.classList.add("lit");
+        setTimeout(() => { pad.classList.remove("lit"); setTimeout(resolve, 150); }, 350);
+      });
+
+      const play = async () => {
+        accepting = false;
+        round++;
+        seq.push(colors[Math.floor(Math.random()*4)]);
+        info.textContent = `Round ${round} — watch`;
+        for (const c of seq) await flash(c);
+        pos = 0;
+        accepting = true;
+        info.textContent = `Round ${round} — your turn`;
+      };
+
+      board.addEventListener("click", (e) => {
+        if (!accepting || done) return;
+        const pad = e.target.closest(".simon-pad"); if (!pad) return;
+        const color = pad.dataset.color;
+        pad.classList.add("lit"); setTimeout(() => pad.classList.remove("lit"), 160);
+        if (color === seq[pos]) {
+          pos++;
+          if (pos === seq.length) {
+            if (round >= 8) {
+              done = true;
+              const gems = round * 2;
+              setTimeout(() => onEnd({ score: round, gems, coins: round * 3, msg: `You reached round ${round}!` }), 400);
+              return;
+            }
+            setTimeout(play, 550);
+          }
+        } else {
+          done = true;
+          info.textContent = `Game over — round ${round}`;
+          const gems = Math.max(1, round);
+          setTimeout(() => onEnd({ score: round, gems, coins: round * 2, msg: `Round ${round}` }), 400);
+        }
+      });
+
+      info.textContent = "Starting...";
+      setTimeout(play, 600);
+    }
+  },
+  {
+    id: "scramble",
+    name: "Word Scramble",
+    emoji: "\u{1F524}",
+    desc: "Unscramble the word before time runs out.",
+    start(stage, onEnd) {
+      const words = [
+        "learning","python","javascript","memory","streak","lesson","arcade","coding",
+        "science","language","planet","history","practice","tokyo","paris","galaxy",
+        "network","variable","keyboard","character"
+      ];
+      stage.innerHTML = '<h3>Word Scramble</h3><p class="sub">Unscramble as many as you can in 45s.</p>';
+      const q = document.createElement("div");
+      q.className = "lesson-question";
+      stage.appendChild(q);
+      const hint = document.createElement("div");
+      hint.className = "sub";
+      stage.appendChild(hint);
+      const row = document.createElement("div");
+      row.className = "math-input";
+      const inp = document.createElement("input");
+      inp.type = "text";
+      inp.autocomplete = "off";
+      const skip = document.createElement("button");
+      skip.className = "btn btn-ghost";
+      skip.textContent = "Skip";
+      row.appendChild(inp); row.appendChild(skip);
+      stage.appendChild(row);
+      const info = document.createElement("div");
+      info.className = "score-line";
+      stage.appendChild(info);
+
+      let word = "", time = 45, score = 0, done = false;
+
+      const scramble = (w) => {
+        const arr = w.split("");
+        for (let i = arr.length-1; i>0; i--) {
+          const j = Math.floor(Math.random()*(i+1));
+          [arr[i],arr[j]] = [arr[j],arr[i]];
+        }
+        const s = arr.join("");
+        return s === w ? scramble(w) : s;
+      };
+
+      const next = () => {
+        word = words[Math.floor(Math.random()*words.length)];
+        q.textContent = scramble(word).toUpperCase();
+        hint.textContent = `Hint: ${word.length} letters`;
+        inp.value = ""; inp.focus();
+      };
+
+      inp.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" && !done) {
+          if (inp.value.trim().toLowerCase() === word) {
+            score++;
+            next();
+          } else {
+            inp.classList.add("shake");
+            setTimeout(() => inp.classList.remove("shake"), 300);
+          }
+        }
+      });
+      skip.addEventListener("click", () => { if (!done) next(); });
+
+      const tick = setInterval(() => {
+        time--;
+        info.textContent = `Time: ${time}s  Solved: ${score}`;
+        if (time <= 0) {
+          done = true; clearInterval(tick); inp.disabled = true;
+          const gems = Math.min(25, score * 2);
+          const coins = score * 4;
+          setTimeout(() => onEnd({ score, gems, coins, msg: `Solved ${score} words` }), 200);
+        }
+      }, 1000);
+
+      next();
+      info.textContent = `Time: 45s  Solved: 0`;
+    }
   }
 ];
