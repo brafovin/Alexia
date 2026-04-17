@@ -1012,3 +1012,475 @@ main {
   from { transform: scale(0.1) rotate(-20deg); }
   to   { transform: scale(1) rotate(0); }
 }
+
+/* ========== Evil Tung Tung Sahur (FNAF-style) ========== */
+.etn-wrap {
+  font-family: ui-monospace, Menlo, monospace;
+  color: #e8d8ff;
+  user-select: none;
+}
+.etn-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: linear-gradient(90deg, #1a0530, #0a0315);
+  border: 1px solid #3b0764;
+  border-radius: 10px;
+  padding: 0.5rem 0.8rem;
+  margin-bottom: 0.5rem;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.etn-title {
+  font-weight: 900;
+  letter-spacing: 2px;
+  color: #ef4444;
+  text-shadow: 0 0 8px rgba(239,68,68,0.5);
+  font-size: 0.95rem;
+}
+.etn-title .etn-sub {
+  color: #a78bfa;
+  font-weight: 600;
+  font-size: 0.7rem;
+  letter-spacing: 1px;
+  margin-left: 0.4rem;
+}
+.etn-stats {
+  display: flex; gap: 0.6rem; flex-wrap: wrap;
+  font-weight: 800; letter-spacing: 1px;
+}
+.etn-stats span {
+  background: rgba(0,0,0,0.5);
+  padding: 0.2rem 0.5rem;
+  border-radius: 6px;
+  border: 1px solid #3b0764;
+  font-size: 0.85rem;
+}
+#etn-clock { color: #fbbf24; }
+#etn-night { color: #a78bfa; }
+#etn-power { color: #22d3ee; }
+#etn-power.etn-mid { color: #fbbf24; }
+#etn-power.etn-low { color: #ef4444; animation: etn-pulse 0.6s infinite alternate; }
+@keyframes etn-pulse {
+  from { opacity: 0.7; }
+  to   { opacity: 1; }
+}
+
+.etn-office {
+  position: relative;
+  width: 100%;
+  max-width: 640px;
+  height: 320px;
+  margin: 0 auto 0.5rem;
+  border-radius: 14px;
+  border: 2px solid #3b0764;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 50% 120%, rgba(168,85,247,0.25), transparent 60%),
+    linear-gradient(180deg, #1a0733 0%, #050210 100%);
+  box-shadow: inset 0 0 60px rgba(0,0,0,0.8);
+}
+.etn-office.hidden { display: none; }
+.etn-office.flicker { filter: brightness(0.3); }
+.etn-office.blackout {
+  background: #000;
+  animation: etn-black 1.5s infinite alternate;
+}
+@keyframes etn-black {
+  from { background: #000; }
+  to   { background: #0a0206; }
+}
+.etn-scan {
+  position: absolute; inset: 0;
+  background: repeating-linear-gradient(0deg, rgba(255,255,255,0.03) 0 2px, transparent 2px 4px);
+  pointer-events: none;
+  z-index: 3;
+}
+
+.etn-hall {
+  position: absolute;
+  top: 0; bottom: 0;
+  width: 90px;
+  background: linear-gradient(180deg, rgba(0,0,0,0.7), rgba(30,10,60,0.3));
+  border: 1px solid #3b0764;
+  display: grid;
+  place-items: center;
+  z-index: 2;
+}
+.etn-hall.left  { left: 0; border-right-width: 2px; }
+.etn-hall.right { right: 0; border-left-width: 2px; }
+
+.etn-door {
+  position: absolute;
+  top: 0; bottom: 0; left: 0; right: 0;
+  background:
+    repeating-linear-gradient(0deg, #1a0a2a 0 8px, #0d0518 8px 16px);
+  border-left: 3px solid #3b0764;
+  border-right: 3px solid #3b0764;
+  transform: translateY(-100%);
+  transition: transform 0.25s ease-out, box-shadow 0.2s;
+  z-index: 4;
+}
+.etn-door.closed {
+  transform: translateY(0);
+  box-shadow: inset 0 0 20px rgba(239,68,68,0.4), 0 0 20px rgba(239,68,68,0.3);
+}
+.etn-hall.threat {
+  animation: etn-threat 0.4s infinite alternate;
+}
+@keyframes etn-threat {
+  from { box-shadow: inset 0 0 0 rgba(239,68,68,0); }
+  to   { box-shadow: inset 0 0 40px rgba(239,68,68,0.7); }
+}
+
+.etn-peek {
+  position: absolute;
+  bottom: 20%;
+  font-size: 2.5rem;
+  opacity: 0;
+  transition: opacity 0.15s;
+  filter: drop-shadow(0 0 10px #ef4444);
+  animation: tung-shake 0.25s infinite;
+  z-index: 3;
+}
+.etn-peek.visible { opacity: 1; }
+
+.etn-light-glow {
+  position: absolute; inset: 0;
+  background: radial-gradient(circle at 50% 70%, rgba(250,204,21,0.4), transparent 60%);
+  opacity: 0;
+  transition: opacity 0.1s;
+  pointer-events: none;
+  z-index: 1;
+}
+.etn-light-glow.on { opacity: 1; }
+
+.etn-room {
+  position: absolute;
+  left: 95px; right: 95px;
+  top: 0; bottom: 0;
+  display: grid;
+  place-items: end center;
+  padding-bottom: 10px;
+  z-index: 1;
+}
+.etn-poster {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%) rotate(-1deg);
+  background: #fef3c7;
+  color: #78350f;
+  padding: 0.25rem 0.6rem;
+  border-radius: 4px;
+  font-size: 0.7rem;
+  font-weight: 900;
+  letter-spacing: 1px;
+  box-shadow: 2px 2px 0 rgba(0,0,0,0.3);
+}
+.etn-desk {
+  background: linear-gradient(180deg, #3a1f5c 0%, #1f0a3a 100%);
+  border: 1px solid #3b0764;
+  border-radius: 8px 8px 0 0;
+  width: 75%;
+  max-width: 300px;
+  height: 55px;
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+  padding: 0 0.5rem;
+  box-shadow: 0 -4px 12px rgba(0,0,0,0.5);
+}
+.etn-monitor { font-size: 1.8rem; filter: drop-shadow(0 0 6px #22d3ee); }
+.etn-mug { font-size: 1.3rem; }
+.etn-fan { font-size: 1.3rem; animation: etn-spin 2s linear infinite; }
+@keyframes etn-spin {
+  from { transform: rotate(0); }
+  to   { transform: rotate(360deg); }
+}
+.etn-guard {
+  position: absolute;
+  bottom: 12px;
+  font-size: 2rem;
+}
+
+.etn-vent {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 90px;
+  height: 38px;
+  background: linear-gradient(180deg, #0b031a, #2a0b4a);
+  border: 2px solid #3b0764;
+  border-radius: 6px;
+  overflow: hidden;
+  z-index: 2;
+}
+.etn-vent-bars {
+  position: absolute; inset: 4px;
+  background: repeating-linear-gradient(90deg, #3b0764 0 2px, transparent 2px 10px);
+  pointer-events: none;
+}
+.etn-vent.sealed {
+  background: linear-gradient(180deg, #3b0a2a, #1a0614);
+  box-shadow: inset 0 0 10px rgba(239,68,68,0.4);
+}
+.etn-vent.sealed .etn-vent-bars {
+  background: repeating-linear-gradient(90deg, #ef4444 0 3px, #3b0764 3px 10px);
+}
+.etn-vent.threat {
+  animation: etn-threat 0.4s infinite alternate;
+}
+.etn-vent .etn-peek {
+  bottom: 0; font-size: 1.4rem;
+  left: 50%; transform: translateX(-50%);
+}
+
+.etn-cams {
+  width: 100%;
+  max-width: 640px;
+  margin: 0 auto 0.5rem;
+  padding: 0.75rem;
+  border-radius: 14px;
+  border: 2px solid #064e3b;
+  background: linear-gradient(180deg, #042018 0%, #000806 100%);
+  color: #86efac;
+  position: relative;
+  overflow: hidden;
+  min-height: 320px;
+}
+.etn-cams.hidden { display: none; }
+.etn-cam-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: #10b981;
+  font-weight: 800;
+  letter-spacing: 2px;
+  font-size: 0.8rem;
+  margin-bottom: 0.5rem;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+.etn-cam-rec { color: #ef4444; animation: etn-pulse 0.8s infinite alternate; }
+.etn-cam-tabs {
+  display: flex; gap: 0.2rem; flex-wrap: wrap;
+}
+.etn-cam-tab {
+  background: rgba(16,185,129,0.1);
+  border: 1px solid #064e3b;
+  color: #86efac;
+  padding: 0.25rem 0.5rem;
+  border-radius: 6px;
+  font-family: inherit;
+  font-size: 0.7rem;
+  cursor: pointer;
+  font-weight: 700;
+}
+.etn-cam-tab.active {
+  background: #10b981;
+  color: #022;
+  border-color: #10b981;
+}
+
+.etn-cam-view {
+  position: relative;
+  height: 220px;
+  background: #010806;
+  border: 1px solid #064e3b;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.etn-cam-static {
+  position: absolute; inset: 0;
+  background:
+    repeating-linear-gradient(0deg, rgba(134,239,172,0.06) 0 2px, transparent 2px 4px),
+    radial-gradient(circle at 50% 50%, rgba(16,185,129,0.15), transparent 70%);
+  pointer-events: none;
+  animation: etn-static 0.12s infinite;
+}
+@keyframes etn-static {
+  0%   { transform: translateY(0); }
+  50%  { transform: translateY(-1px); }
+  100% { transform: translateY(1px); }
+}
+.etn-cam-scene {
+  position: absolute; inset: 0;
+  padding: 0.5rem;
+}
+.etn-cam-scene[data-zone="L-far"],
+.etn-cam-scene[data-zone="R-far"] {
+  background: linear-gradient(180deg, #042018 0%, #01100b 100%);
+}
+.etn-cam-scene[data-zone="L-mid"],
+.etn-cam-scene[data-zone="R-mid"] {
+  background: linear-gradient(180deg, #0b3d2a 0%, #021812 100%);
+}
+.etn-cam-scene[data-zone="VENT"] {
+  background:
+    repeating-linear-gradient(90deg, #021812 0 8px, #0a3225 8px 16px);
+}
+.etn-cam-ent {
+  position: absolute;
+  font-size: 2.5rem;
+  filter: drop-shadow(0 0 8px #ef4444) grayscale(0.3);
+  animation: tung-shake 0.3s infinite;
+}
+.etn-cam-empty {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #4b7a64;
+  font-size: 0.9rem;
+  letter-spacing: 3px;
+}
+.etn-cam-label {
+  position: absolute;
+  bottom: 6px; left: 8px;
+  color: #34d399;
+  font-size: 0.7rem;
+  letter-spacing: 1px;
+  background: rgba(0,0,0,0.5);
+  padding: 0.1rem 0.4rem;
+  border-radius: 4px;
+}
+
+.etn-cam-map {
+  display: flex; gap: 0.3rem; flex-wrap: wrap;
+  margin-top: 0.5rem;
+}
+.etn-cam-dot {
+  font-size: 0.65rem;
+  padding: 0.15rem 0.4rem;
+  border-radius: 999px;
+  border: 1px solid #064e3b;
+  background: rgba(0,0,0,0.4);
+  color: #4b7a64;
+  letter-spacing: 1px;
+}
+.etn-cam-dot.active { color: #10b981; border-color: #10b981; }
+.etn-cam-dot.alert  { color: #fca5a5; border-color: #ef4444; background: rgba(239,68,68,0.15); animation: etn-pulse 0.7s infinite alternate; }
+
+.etn-controls {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.4rem;
+  max-width: 640px;
+  margin: 0 auto 0.5rem;
+}
+@media (max-width: 560px) {
+  .etn-controls { grid-template-columns: 1fr 1fr; }
+}
+.etn-btn {
+  background: linear-gradient(180deg, #2a1040, #150525);
+  border: 1px solid #3b0764;
+  color: #e8d8ff;
+  padding: 0.6rem 0.4rem;
+  border-radius: 8px;
+  font-family: inherit;
+  font-weight: 800;
+  font-size: 0.8rem;
+  letter-spacing: 1px;
+  cursor: pointer;
+  transition: background 0.15s, box-shadow 0.15s, border-color 0.15s;
+}
+.etn-btn:hover:not(:disabled) { border-color: #a78bfa; }
+.etn-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.etn-btn.active {
+  background: linear-gradient(180deg, #ef4444, #991b1b);
+  border-color: #fca5a5;
+  color: #fff;
+  box-shadow: 0 0 12px rgba(239,68,68,0.5);
+}
+.etn-door-btn.active { background: linear-gradient(180deg, #b91c1c, #450a0a); }
+.etn-light-btn.active { background: linear-gradient(180deg, #fbbf24, #a16207); color: #3a1f00; }
+.etn-cam-btn.active { background: linear-gradient(180deg, #10b981, #047857); border-color: #6ee7b7; color: #022; }
+.etn-vent-btn.active { background: linear-gradient(180deg, #3b82f6, #1e40af); border-color: #93c5fd; }
+
+.etn-info { text-align: center; }
+
+.etn-jumpscare {
+  position: fixed;
+  inset: 0;
+  background: #000;
+  z-index: 300;
+  display: grid;
+  place-items: center;
+  animation: etn-js-flash 0.08s 10 alternate;
+}
+@keyframes etn-js-flash {
+  from { background: #000; }
+  to   { background: #7f1d1d; }
+}
+.etn-js-face {
+  font-size: 16rem;
+  filter: drop-shadow(0 0 40px #ef4444);
+  animation: etn-js-grow 0.4s ease-out, tung-shake 0.1s infinite;
+}
+@keyframes etn-js-grow {
+  from { transform: scale(0.05) rotate(30deg); opacity: 0; }
+  to   { transform: scale(1) rotate(0); opacity: 1; }
+}
+.etn-js-text {
+  position: absolute;
+  top: 10%;
+  color: #fca5a5;
+  font-weight: 900;
+  font-size: 2.2rem;
+  letter-spacing: 6px;
+  text-shadow: 0 0 25px #ef4444, 0 0 8px #000;
+  animation: chant-pulse 0.12s infinite alternate;
+  text-align: center;
+}
+.etn-js-sub {
+  position: absolute;
+  bottom: 10%;
+  color: #fecaca;
+  font-weight: 700;
+  letter-spacing: 2px;
+  font-size: 0.95rem;
+}
+body.etn-shake { animation: etn-shake 0.08s infinite; }
+@keyframes etn-shake {
+  0%   { transform: translate(0,0); }
+  25%  { transform: translate(-3px, 2px); }
+  50%  { transform: translate(3px, -2px); }
+  75%  { transform: translate(-2px, -3px); }
+  100% { transform: translate(2px, 3px); }
+}
+
+.etn-win {
+  position: fixed;
+  inset: 0;
+  background: radial-gradient(circle at 50% 70%, #fbbf24 0%, #f97316 40%, #7c2d12 100%);
+  z-index: 300;
+  display: grid;
+  place-items: center;
+  animation: etn-win-in 0.5s ease-out;
+}
+@keyframes etn-win-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+.etn-win-sun { font-size: 10rem; filter: drop-shadow(0 0 30px #fbbf24); }
+.etn-win-title {
+  position: absolute;
+  top: 12%;
+  color: #fff7ed;
+  font-family: ui-monospace, monospace;
+  font-weight: 900;
+  font-size: 3rem;
+  letter-spacing: 6px;
+  text-shadow: 0 0 20px #fbbf24;
+}
+.etn-win-sub {
+  position: absolute;
+  bottom: 15%;
+  color: #fff7ed;
+  font-family: ui-monospace, monospace;
+  font-weight: 700;
+  font-size: 1.1rem;
+  letter-spacing: 2px;
+}
