@@ -39,7 +39,7 @@
   rollOverDay();
   if (state.unlockedGames.length === 0) state.unlockedGames.push(GAMES[0].id);
   // Tung Tung games are always free and unlocked from the start.
-  ["evil-tung", "fnatts"].forEach(id => {
+  ["evil-tung", "fnatts", "evil-tung-nights"].forEach(id => {
     if (!state.unlockedGames.includes(id)) state.unlockedGames.push(id);
   });
   save();
@@ -292,7 +292,8 @@
       "simon": 30,
       "scramble": 36,
       "evil-tung": 0,
-      "fnatts": 0
+      "fnatts": 0,
+      "evil-tung-nights": 0
     };
     GAMES.forEach(g => {
       const need = thresholds[g.id] ?? 40;
@@ -313,7 +314,7 @@
     }
   }
 
-  const FREE_GAMES = new Set(["evil-tung", "fnatts"]);
+  const FREE_GAMES = new Set(["evil-tung", "fnatts", "evil-tung-nights"]);
 
   function renderArcade() {
     const wrap = $("#arcade-games");

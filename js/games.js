@@ -698,6 +698,448 @@ window.GAMES = [
     }
   },
   {
+    id: "evil-tung-nights",
+    name: "Evil Tung Tung Sahur",
+    emoji: "\u{1F319}",
+    desc: "Five Nights at Tung Tung Tung Sahur. Survive til 6 AM.",
+    start(stage, onEnd) {
+      stage.innerHTML = '';
+
+      // ---------- Layout ----------
+      const wrap = document.createElement("div");
+      wrap.className = "etn-wrap";
+      stage.appendChild(wrap);
+
+      const header = document.createElement("div");
+      header.className = "etn-header";
+      header.innerHTML = `
+        <div class="etn-title">EVIL TUNG TUNG SAHUR <span class="etn-sub">(Five Nights at Tung Tung Tung Sahur)</span></div>
+        <div class="etn-stats">
+          <span id="etn-clock">12:00 AM</span>
+          <span id="etn-night">Night 1</span>
+          <span id="etn-power">\u{1F50B} 100%</span>
+        </div>
+      `;
+      wrap.appendChild(header);
+
+      const office = document.createElement("div");
+      office.className = "etn-office";
+      office.innerHTML = `
+        <div class="etn-scan"></div>
+        <div class="etn-hall left">
+          <div class="etn-peek" data-lane="L"></div>
+          <div class="etn-door" data-lane="L"></div>
+          <div class="etn-light-glow" data-lane="L"></div>
+        </div>
+        <div class="etn-hall right">
+          <div class="etn-peek" data-lane="R"></div>
+          <div class="etn-door" data-lane="R"></div>
+          <div class="etn-light-glow" data-lane="R"></div>
+        </div>
+        <div class="etn-vent">
+          <div class="etn-vent-bars"></div>
+          <div class="etn-peek" data-lane="V"></div>
+        </div>
+        <div class="etn-room">
+          <div class="etn-poster">"TUNG TUNG TUNG SAHUR"</div>
+          <div class="etn-desk">
+            <div class="etn-monitor">\u{1F4BB}</div>
+            <div class="etn-mug">\u2615</div>
+            <div class="etn-fan">\u{1F300}</div>
+          </div>
+          <div class="etn-guard">\u{1F9D1}</div>
+        </div>
+      `;
+      wrap.appendChild(office);
+
+      const cams = document.createElement("div");
+      cams.className = "etn-cams hidden";
+      cams.innerHTML = `
+        <div class="etn-cam-header">
+          <span>\u{1F4F9} CAM FEED</span>
+          <span class="etn-cam-tabs"></span>
+          <span class="etn-cam-rec">\u{25CF} REC</span>
+        </div>
+        <div class="etn-cam-view">
+          <div class="etn-cam-static"></div>
+          <div class="etn-cam-scene"></div>
+          <div class="etn-cam-label"></div>
+        </div>
+        <div class="etn-cam-map"></div>
+      `;
+      wrap.appendChild(cams);
+
+      const controls = document.createElement("div");
+      controls.className = "etn-controls";
+      controls.innerHTML = `
+        <button class="etn-btn etn-door-btn" data-lane="L">\u{1F6AA} LEFT DOOR</button>
+        <button class="etn-btn etn-light-btn" data-lane="L">\u{1F4A1} L LIGHT</button>
+        <button class="etn-btn etn-cam-btn">\u{1F4F9} CAMERAS</button>
+        <button class="etn-btn etn-light-btn" data-lane="R">\u{1F4A1} R LIGHT</button>
+        <button class="etn-btn etn-door-btn" data-lane="R">RIGHT DOOR \u{1F6AA}</button>
+        <button class="etn-btn etn-vent-btn">\u{1F4A8} VENT SEAL</button>
+      `;
+      wrap.appendChild(controls);
+
+      const info = document.createElement("div");
+      info.className = "score-line etn-info";
+      wrap.appendChild(info);
+
+      // ---------- State ----------
+      const ZONES = ["L-far", "L-mid", "R-far", "R-mid", "VENT"];
+      const LANE_ZONES = { L: ["L-far", "L-mid"], R: ["R-far", "R-mid"], V: ["VENT"] };
+      const enemies = [
+        { id: "tung",    name: "Tung Tung",    emoji: "\u{1FAB5}", lane: "L", zone: "L-far", atDoor: false, aggr: 1.0 },
+        { id: "evil",    name: "Evil Tung",    emoji: "\u{1F608}", lane: "R", zone: "R-far", atDoor: false, aggr: 1.2 },
+        { id: "crawler", name: "Crawler Tung", emoji: "\u{1F47A}", lane: "V", zone: "VENT",  atDoor: false, aggr: 0.8 }
+      ];
+      const state = {
+        night: 1,
+        maxNights: 5,
+        time: 0,            // 0..TOTAL
+        doorL: false, doorR: false, vent: false,
+        lightL: false, lightR: false,
+        camOpen: false, camZone: "L-far",
+        power: 100,
+        done: false,
+        jumpscareEnemy: null,
+        chantTimer: 0
+      };
+      const TOTAL = 90; // 90s = 12AM -> 6AM
+
+      // ---------- Audio ----------
+      let audioCtx = null;
+      const ensureAudio = () => {
+        if (audioCtx) return;
+        try {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        } catch (e) { audioCtx = null; }
+      };
+      const beep = (freq, dur, type = "square", vol = 0.08) => {
+        if (!audioCtx) return;
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o.type = type; o.frequency.value = freq;
+        g.gain.value = vol;
+        o.connect(g); g.connect(audioCtx.destination);
+        o.start();
+        g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + dur);
+        o.stop(audioCtx.currentTime + dur + 0.02);
+      };
+      const chant = () => {
+        if (!audioCtx || state.done) return;
+        const tempo = 0.12;
+        [0,1,2].forEach(i => setTimeout(() => beep(110, 0.12, "square", 0.05), i * tempo * 1000));
+        setTimeout(() => beep(82, 0.28, "sawtooth", 0.04), 3 * tempo * 1000);
+      };
+      const jumpscareSound = () => {
+        if (!audioCtx) return;
+        for (let i = 0; i < 6; i++) {
+          setTimeout(() => beep(200 + Math.random()*600, 0.1, "sawtooth", 0.12), i * 60);
+        }
+        setTimeout(() => beep(60, 0.5, "sawtooth", 0.15), 400);
+      };
+
+      // ---------- Rendering ----------
+      const refreshOffice = () => {
+        office.querySelectorAll(".etn-door").forEach(d => {
+          const lane = d.dataset.lane;
+          const closed = lane === "L" ? state.doorL : state.doorR;
+          d.classList.toggle("closed", closed);
+          const threat = enemies.some(e => e.lane === lane && e.atDoor);
+          d.classList.toggle("threat", threat && !closed);
+        });
+        office.querySelectorAll(".etn-peek").forEach(p => {
+          const lane = p.dataset.lane;
+          const lit = (lane === "L" && state.lightL) || (lane === "R" && state.lightR) || lane === "V";
+          const e = enemies.find(en => en.lane === lane && en.atDoor);
+          if (lit && e) {
+            p.textContent = e.emoji;
+            p.classList.add("visible");
+          } else {
+            p.textContent = "";
+            p.classList.remove("visible");
+          }
+        });
+        office.querySelectorAll(".etn-light-glow").forEach(g => {
+          const lane = g.dataset.lane;
+          const on = (lane === "L" && state.lightL) || (lane === "R" && state.lightR);
+          g.classList.toggle("on", on);
+        });
+        const vent = office.querySelector(".etn-vent");
+        vent.classList.toggle("sealed", state.vent);
+        vent.classList.toggle("threat", !state.vent && enemies.some(e => e.lane === "V" && e.atDoor));
+
+        const hours = Math.floor(state.time / TOTAL * 6);
+        const hh = hours === 0 ? 12 : hours;
+        document.getElementById("etn-clock").textContent = `${hh}:00 AM`;
+        document.getElementById("etn-night").textContent = `Night ${state.night}`;
+        const p = Math.max(0, state.power);
+        const pel = document.getElementById("etn-power");
+        pel.textContent = `\u{1F50B} ${Math.floor(p)}%`;
+        pel.className = p < 20 ? "etn-low" : p < 50 ? "etn-mid" : "";
+
+        controls.querySelector('[data-lane="L"].etn-door-btn').classList.toggle("active", state.doorL);
+        controls.querySelector('[data-lane="R"].etn-door-btn').classList.toggle("active", state.doorR);
+        controls.querySelector('[data-lane="L"].etn-light-btn').classList.toggle("active", state.lightL);
+        controls.querySelector('[data-lane="R"].etn-light-btn').classList.toggle("active", state.lightR);
+        controls.querySelector(".etn-vent-btn").classList.toggle("active", state.vent);
+      };
+
+      const refreshCams = () => {
+        // Tabs
+        const tabs = cams.querySelector(".etn-cam-tabs");
+        tabs.innerHTML = "";
+        ZONES.forEach(z => {
+          const b = document.createElement("button");
+          b.className = "etn-cam-tab" + (state.camZone === z ? " active" : "");
+          b.textContent = z;
+          b.addEventListener("click", () => {
+            state.camZone = z;
+            beep(880, 0.05, "square", 0.03);
+            refreshCams();
+          });
+          tabs.appendChild(b);
+        });
+        // Scene
+        const scene = cams.querySelector(".etn-cam-scene");
+        const label = cams.querySelector(".etn-cam-label");
+        const here = enemies.filter(e => e.zone === state.camZone && !e.atDoor);
+        const zoneName = ({
+          "L-far": "HALL L — FAR", "L-mid": "HALL L — NEAR DOOR",
+          "R-far": "HALL R — FAR", "R-mid": "HALL R — NEAR DOOR",
+          "VENT":  "VENT SYSTEM"
+        })[state.camZone];
+        label.textContent = `${zoneName}  ${new Date().toLocaleTimeString()}`;
+        scene.innerHTML = "";
+        // Background for zone
+        scene.dataset.zone = state.camZone;
+        here.forEach((e, i) => {
+          const ent = document.createElement("div");
+          ent.className = "etn-cam-ent";
+          ent.textContent = e.emoji;
+          ent.style.left = (20 + i * 70 + Math.random() * 40) + "px";
+          ent.style.top  = (30 + Math.random() * 80) + "px";
+          scene.appendChild(ent);
+        });
+        if (!here.length) {
+          const empty = document.createElement("div");
+          empty.className = "etn-cam-empty";
+          empty.textContent = "— clear —";
+          scene.appendChild(empty);
+        }
+        // Map
+        const map = cams.querySelector(".etn-cam-map");
+        map.innerHTML = "";
+        ZONES.forEach(z => {
+          const dot = document.createElement("span");
+          dot.className = "etn-cam-dot" + (z === state.camZone ? " active" : "");
+          if (enemies.some(e => e.zone === z && !e.atDoor)) dot.classList.add("alert");
+          dot.textContent = z;
+          map.appendChild(dot);
+        });
+      };
+
+      const setCam = (open) => {
+        state.camOpen = open;
+        cams.classList.toggle("hidden", !open);
+        office.classList.toggle("hidden", open);
+        controls.querySelector(".etn-cam-btn").classList.toggle("active", open);
+        if (open) { ensureAudio(); beep(1200, 0.06, "square", 0.04); refreshCams(); }
+        else { beep(260, 0.08, "square", 0.04); refreshOffice(); }
+      };
+
+      // ---------- Controls ----------
+      controls.querySelector('[data-lane="L"].etn-door-btn').addEventListener("click", () => {
+        if (state.done || state.power <= 0) return;
+        state.doorL = !state.doorL;
+        ensureAudio(); beep(state.doorL ? 180 : 330, 0.1, "square", 0.06);
+        refreshOffice();
+      });
+      controls.querySelector('[data-lane="R"].etn-door-btn').addEventListener("click", () => {
+        if (state.done || state.power <= 0) return;
+        state.doorR = !state.doorR;
+        ensureAudio(); beep(state.doorR ? 180 : 330, 0.1, "square", 0.06);
+        refreshOffice();
+      });
+      controls.querySelector('[data-lane="L"].etn-light-btn').addEventListener("click", () => {
+        if (state.done || state.power <= 0) return;
+        state.lightL = !state.lightL;
+        ensureAudio(); beep(state.lightL ? 900 : 400, 0.05, "square", 0.04);
+        refreshOffice();
+      });
+      controls.querySelector('[data-lane="R"].etn-light-btn').addEventListener("click", () => {
+        if (state.done || state.power <= 0) return;
+        state.lightR = !state.lightR;
+        ensureAudio(); beep(state.lightR ? 900 : 400, 0.05, "square", 0.04);
+        refreshOffice();
+      });
+      controls.querySelector(".etn-cam-btn").addEventListener("click", () => {
+        if (state.done) return;
+        setCam(!state.camOpen);
+      });
+      controls.querySelector(".etn-vent-btn").addEventListener("click", () => {
+        if (state.done || state.power <= 0) return;
+        state.vent = !state.vent;
+        ensureAudio(); beep(state.vent ? 150 : 260, 0.12, "square", 0.05);
+        refreshOffice();
+      });
+
+      // ---------- AI ----------
+      const advanceEnemy = (e) => {
+        // chance to move based on aggression and night
+        const nightMult = 1 + (state.night - 1) * 0.25;
+        const timeMult = 1 + (state.time / TOTAL) * 0.6;
+        const moveChance = 0.22 * e.aggr * nightMult * timeMult;
+        if (Math.random() > moveChance) return;
+
+        if (e.atDoor) {
+          const blocked =
+            (e.lane === "L" && state.doorL) ||
+            (e.lane === "R" && state.doorR) ||
+            (e.lane === "V" && state.vent);
+          if (blocked) {
+            // retreat
+            e.atDoor = false;
+            e.zone = e.lane === "V" ? "VENT" : (e.lane === "L" ? "L-far" : "R-far");
+            return;
+          }
+          // break in -> jumpscare
+          state.done = true;
+          state.jumpscareEnemy = e;
+          return;
+        }
+        // advance through zones
+        const path = LANE_ZONES[e.lane];
+        const idx = path.indexOf(e.zone);
+        if (idx === -1) { e.zone = path[0]; return; }
+        if (idx === path.length - 1) {
+          // last zone -> go to door
+          e.atDoor = true;
+        } else {
+          // 80% advance, 20% retreat
+          if (Math.random() < 0.8) e.zone = path[idx + 1];
+          else e.zone = path[Math.max(0, idx - 1)];
+        }
+      };
+
+      // ---------- Loops ----------
+      const aiTimer = setInterval(() => {
+        if (state.done) return;
+        enemies.forEach(advanceEnemy);
+        const anyClose = enemies.some(e => e.atDoor);
+        if (anyClose && Math.random() < 0.6) { ensureAudio(); chant(); }
+        if (state.camOpen) refreshCams(); else refreshOffice();
+        if (state.jumpscareEnemy) triggerJumpscare(state.jumpscareEnemy);
+      }, 1400);
+
+      const drainTimer = setInterval(() => {
+        if (state.done) return;
+        state.time += 0.25;
+        let drain = 0.1;
+        if (state.doorL) drain += 0.35;
+        if (state.doorR) drain += 0.35;
+        if (state.vent)  drain += 0.25;
+        if (state.lightL) drain += 0.15;
+        if (state.lightR) drain += 0.15;
+        if (state.camOpen) drain += 0.25;
+        state.power -= drain;
+        if (state.power <= 0) {
+          state.power = 0;
+          state.doorL = false; state.doorR = false;
+          state.lightL = false; state.lightR = false;
+          state.vent = false;
+          controls.querySelectorAll(".etn-btn").forEach(b => {
+            if (!b.classList.contains("etn-cam-btn")) b.disabled = true;
+          });
+          office.classList.add("blackout");
+        }
+        if (state.time >= TOTAL) {
+          // Survived
+          state.done = true;
+          const surviveGems = 40 + state.night * 5;
+          const surviveCoins = 80 + state.night * 10;
+          cleanup();
+          winScreen(surviveGems, surviveCoins);
+        }
+        if (state.camOpen) refreshCams(); else refreshOffice();
+      }, 300);
+
+      // Ambient flicker + chant reminder
+      const ambientTimer = setInterval(() => {
+        if (state.done) return;
+        if (Math.random() < 0.25) {
+          office.classList.add("flicker");
+          setTimeout(() => office.classList.remove("flicker"), 120);
+        }
+        state.chantTimer++;
+        if (state.chantTimer % 5 === 0) { ensureAudio(); chant(); }
+      }, 1000);
+
+      // ---------- End states ----------
+      function triggerJumpscare(e) {
+        if (!state.done) state.done = true;
+        cleanup();
+        ensureAudio();
+        jumpscareSound();
+        const js = document.createElement("div");
+        js.className = "etn-jumpscare";
+        js.innerHTML = `
+          <div class="etn-js-face">${e.emoji}</div>
+          <div class="etn-js-text">TUNG TUNG TUNG SAHUR!</div>
+          <div class="etn-js-sub">${e.name} got you at ${clockText()}</div>
+        `;
+        stage.appendChild(js);
+        document.body.classList.add("etn-shake");
+        setTimeout(() => document.body.classList.remove("etn-shake"), 800);
+        const hoursSurvived = Math.floor(state.time / TOTAL * 6);
+        setTimeout(() => {
+          const gems = Math.max(3, hoursSurvived * 4);
+          onEnd({
+            score: hoursSurvived,
+            gems,
+            coins: hoursSurvived * 8,
+            msg: `${e.name} caught you at ${clockText()}`
+          });
+        }, 1800);
+      }
+
+      function clockText() {
+        const h = Math.floor(state.time / TOTAL * 6);
+        return (h === 0 ? 12 : h) + ":00 AM";
+      }
+
+      function winScreen(gems, coinsEarned) {
+        const win = document.createElement("div");
+        win.className = "etn-win";
+        win.innerHTML = `
+          <div class="etn-win-sun">\u{1F305}</div>
+          <div class="etn-win-title">6:00 AM</div>
+          <div class="etn-win-sub">You survived Night ${state.night}.</div>
+        `;
+        stage.appendChild(win);
+        ensureAudio();
+        [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => beep(f, 0.2, "triangle", 0.08), i * 180));
+        setTimeout(() => onEnd({
+          score: state.night,
+          gems,
+          coins: coinsEarned,
+          msg: `Night ${state.night} complete! \u{1F305}`
+        }), 2200);
+      }
+
+      function cleanup() {
+        clearInterval(aiTimer);
+        clearInterval(drainTimer);
+        clearInterval(ambientTimer);
+      }
+
+      // ---------- Kick off ----------
+      refreshOffice();
+      info.textContent = "Good luck. Watch the doors. Check the vent.";
+    }
+  },
+  {
     id: "fnatts",
     name: "Five Nights at Tung Tung Sahur",
     emoji: "\u{1F319}",
